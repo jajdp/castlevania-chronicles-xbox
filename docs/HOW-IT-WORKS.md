@@ -2,49 +2,117 @@
 
 *(Español: [HOW-IT-WORKS.es.md](HOW-IT-WORKS.es.md))*
 
+## The path, script by script
+
+| Script | What it does |
+|---|---|
+| `preparar.ps1` | Fetches the game's project and the engine, each at one commit. Applies to the engine the project's own patches, and then `patches/01-recompone-uwp.patch`. Brings .NET, cimgui's source, and SDL2 and Mesa already built for the console |
+| `compilar.ps1` | Checks your disc and splits it (`disco.py`). Builds RecompOne's translator, runs it on your disc and compiles what comes out. And builds cimgui |
+| `empaquetar.ps1` | Puts your certificate's name and the version in the manifest, draws the images that are missing (`mosaicos.py`), and packs and signs |
+
+What they share is in `comun.ps1`: where each thing goes, how Visual Studio is found, and how each step leaves its log.
+
 ## A PlayStation game that is C#
 
-RecompOne does not emulate: it translates the MIPS code off the disc into **C#** and compiles it.
-That makes this port unlike every other one in this family — the thing that has to run on the
-console is a .NET application.
+RecompOne does not emulate the processor of the PlayStation. It reads the game's code off your disc and writes it again in C#: 486,000
+lines, in 12 pieces, which is how the game has it. The disc carries one part that is always there and eleven that take turns in the
+same place: the start, each of the eight stages, what goes after the first one, and the ending.
 
-A packaged UWP app cannot JIT, so the answer is **NativeAOT**: the C# is compiled ahead of time into
-a native binary, and `src/XboxProgram.cs` gives that binary the WinRT entry point. It links through
-Visual Studio's C++ toolchain, which is why that has to be installed for a project with no C++ in
-it.
+**A piece that has not been translated cannot run**, and that is why the first version of this port closed at the end of the first
+stage: back then the project only had the start and that stage. The version used here has the eleven.
 
-## What the patch changes, and why each one
+Before compiling it, the project touches that code up with four small programs of its own: for the edges of its widescreen, for one of
+its cheats, for a pause that was too long when the sounds change, and for the extras — the gallery, the interview and the films. On
+the PC its own build runs them; here `compilar.ps1` does.
 
-- **The host window** moves to SDL2 over Mesa: there is no Vulkan on an Xbox.
-- **Audio and input** are reworked for the console: the desktop paths assume devices and APIs that
-  are not there.
-- **`System.Text.Json` goes away.** It does not survive NativeAOT here, so the config is read by a
-  small generated reader (`RecompOneJson.cs`). This is the change most likely to look arbitrary and
-  is the one that unblocks the build.
-- **The asset pack and the config manager** learn where a packaged app may write, which is the app
-  data folder and nothing else.
+## Compiling it beforehand
 
-## Where the patch goes
+A .NET program is usually compiled while it runs, on the machine that runs it. That does not do for an app of the console, so
+**NativeAOT** compiles everything on the PC and what comes out is one native program, of 58 MB. It has two consequences:
 
-On the RecompOne tree **the game project prepares** — RecompOne plus the C# files that project adds.
-Not on a clean clone. Measured on 2026-10-14: on the prepared tree it applies clean and gives 22 of
-22 files identical to the tree the shipped package was built from; on RecompOne's `main` it fails on
-`Audio.cs` and the project file, which reads like a broken patch and is an ordering mistake.
+- **The mods stay out.** RecompOne compiles them and hooks them into the game as it runs, which is just what there is not here. The
+  patch leaves that part empty.
+- **The settings.** The part of .NET that reads and writes JSON looks at the program itself to know what to do, and some of that
+  has no native code. For the settings, that information is generated while compiling (`RecompOneJson.cs`).
 
-## The disc that does not fit
+It is linked by Visual Studio, and that is why it has to be there although nearly all of this is C#.
 
-The Device Portal uploads through `D:\DevelopmentFiles` on the console: 5 GB, usually nearly full.
-A PlayStation disc image does not fit, and the failure is an HTTP 500 with no explanation.
-`tools/partir_disco.py` splits the image; the host rejoins the parts on first boot. The same trick
-is used by the psxrecomp ports in this family.
+## What changes in RecompOne
 
-## 16:9 was switched off, on purpose
+One patch, over nine of its files, and two new ones. What only makes sense on the console is behind `RECOMPONE_UWP`, so the engine
+still builds for the PC.
 
-The port had an experimental widescreen from 0.1.0.2. It was **switched off on 2026-10-11** because
-it looked wrong — the original is a 4:3 game and stretching it is not an improvement. Worth writing
-down, because "the widescreen is missing" looks like a regression and is a decision.
+### The first frames are not shown
 
-## A note on language
+The console has no OpenGL: Mesa gives it, on top of Direct3D 12. **Showing the first frames leaves that OpenGL unable to create
+anything more**: from then on, everything answers `GL_OUT_OF_MEMORY`, with memory to spare. The first 32 are drawn and not shown,
+half a second, and it does not happen. *Why*, inside Mesa, is not known.
 
-The scripts and their messages are in English. A few comments in the patch are in Spanish, which is
-where they were written, and they are published as they were compiled and verified.
+### The sound
+
+The PlayStation gives 44,100 samples per second and the console plays 48,000. If SDL is asked for 44,100, it leaves the conversion to
+Windows, which does it the cheap way, and the game sounds dull and crunchy. Now it opens the console's sound at its own speed, and
+converts with SDL's own resampler. It keeps some 50 ms ready, and every 10 seconds it writes in `run.log` how low that got.
+
+### The rest
+
+- **The window** is SDL's, because the library the engine uses on the PC does not exist on the console. SDL refuses to start if it is
+  asked for vibration, which there it does not have, and that is what the engine's library asks for: now it asks only for what
+  there is.
+- **The controller**: SDL gives the news of controllers coming and going, and the window keeps them all. They are counted instead.
+  And every time SDL opens one it leaves an error behind, although nothing is wrong. The window took it for its own, and **turning on
+  a controller with the game running closed the game**. Now it is cleared.
+- **The menu bar** needs a mouse, so it is hidden. The frame counter lived in it: now it is drawn on its own, and the right stick
+  turns it on and off.
+- **The dialogs for choosing files** are taken out, because the console has none.
+
+## What this repository adds
+
+- **`src/XboxProgram.cs`**, the way in. On the console a program does not start as on the PC: the system creates the window and hands
+  it over. SDL does that dance, and then the game runs inside it. It also tells SDL not to let the **B** button through, because on
+  the console that is “back”, and it closed the game. It moves the game to the app's own folder, the only place where it may write;
+  it joins the disc, if it is in parts; it starts with vertical sync on; and it leaves in `run.log` everything the game says.
+- **The project that compiles it**, `src/CastlevaniaChronicles.Xbox.csproj`. With `-p:XboxUwp=false` it gives the same program for the
+  PC, to look for a fault without the console.
+- **`tools/`** and **`package/`**: the scripts and the manifest.
+
+## Two things in the package that matter
+
+**cimgui, built here.** It draws the notices and the frame counter. The one that comes ready, inside ImGui.NET, uses parts of Windows
+that the console does not have, and there it does not load. It is built from the same source, without those parts.
+
+**Microsoft's C++ libraries, outside.** They go as a dependency, `Microsoft.VCLibs.x64.14.00.appx`. With their DLLs inside, the
+package installs and then does not open: `0x8027025B`.
+
+## The disc in parts
+
+The `.bin` takes 528 MB. The console's portal sometimes takes a file that big and sometimes answers with an error 500, without saying
+why. In parts of 150 MB it takes them. `disco.py` makes them, and gives them the names the game looks for; the game joins them the
+first time it finds them, and deletes them only if the sizes add up.
+
+## What it does not do
+
+- **It does not survive going out to Home.** In Developer Mode the console closes the app, and coming back starts it over.
+- **There is no way to reach the project's menus**, where its cheats and the settings are: they hang from the menu bar.
+- **The widescreen is turned off, on purpose.** It is the project's, experimental, and only for the first stage. It adds 43 pixels on
+  each side, and there one sees what the game never meant to show. [INSTALL.md](INSTALL.md#8-play) says how to try it.
+- **How fast it runs on the console has not been written down.** The right stick shows it.
+
+## How this was verified
+
+On 2026-12-27, steps 2, 3 and 5 of [INSTALL.md](INSTALL.md) were followed from an empty folder, with the commands on that page and in
+a window that only knew Windows, Git, Python and Visual Studio:
+
+- **Downloading, building, packaging and signing.** It took a little over 4 minutes, on a 24-thread PC. Running `preparar.ps1` again changes nothing,
+  and translating the disc again gives the same C#.
+- **What goes in the package.** SDL2 and the four Mesa libraries are, byte for byte, the ones in the last package that was tried on
+  the console. The game's C# is the same too, except for six lines: the touch-ups of the project that were missing there.
+- **The game, running on the PC.** The same code, built with `-p:XboxUwp=false` and played by a program that pressed the buttons of a
+  virtual controller. It joined the four parts of the disc, went through the memory card notice, the opening film, the title and the
+  menus, and got to the first screen of the first stage, with the character on it. The sound was never left without anything to play.
+- **Controllers coming and going.** On the PC, with the game running: a second one is turned on, the first is turned off and on again,
+  and the second is turned off. Without the fix, the first of those things closed the game.
+
+**The package made that day has not been installed on a console.** What has been there are two earlier ones: the one the first stage
+was played with, on 2026-10-09, which only carried that stage; and, on 2026-10-10, one with the version of the game used here, which
+started, found the disc and reached the memory card notice.

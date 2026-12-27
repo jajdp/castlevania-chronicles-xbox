@@ -1,6 +1,54 @@
 # Changelog
 
-All notable changes to this recipe. Dates are `YYYY-MM-DD`.
+All notable changes to this repository. Dates are `YYYY-MM-DD`.
+
+The versions here are **the repository's**, not the package's. The package's is whatever you pass to
+`tools\empaquetar.ps1 -Version`, and it has to go up with every package you install.
+
+## 1.1.0 — 2026-12-27
+
+### Fixed
+
+- **The instructions could not be followed, and now they can.** The build script asked for things that the guide did not name, and
+  took others from folders that only existed on the PC where it was written. [docs/INSTALL.md](docs/INSTALL.md) is new: from an
+  empty folder to the game on the console. Everything that happens on the PC — downloading, building, packaging and signing — was
+  done that way, with the commands on that page, before publishing it. The package that came out has not been installed on a console.
+- **Turning on a controller with the game running closed the game**: a second one, or the first one if it had gone off by itself. SDL
+  leaves an error behind every time it opens a controller, although nothing is wrong, and the window took it for its own. It was
+  found on the PC, with the same code. On the console it was never seen: there the controller was on from the start.
+- **The game's code was compiled without three of the four touch-ups that its project makes to it.** They are for the illustrations,
+  the interview and the films of the extras, for a pause when the sounds change, and for one of the project's cheats.
+- **`NOTICE.md` said that the patch did not quote a single line of the game's project, which has no license, and it quoted ten.**
+  They were context, in `Audio.cs`. The patch is written again so that all it quotes is RecompOne's, and that has been measured line
+  by line.
+- **It asked for a BIOS.** None is needed: RecompOne does that part itself.
+- It asked for “.NET 8 or newer”. It is .NET 10, and now it is downloaded, in the exact version.
+- It did not say what the disc has to be called, nor where it goes. The script that splits it now gives it the right name, and checks
+  first that it is the American version.
+- It did not say where the saves are, that uninstalling the game takes them away, or that the right stick shows the frames per
+  second.
+- The images page said that the artwork belongs to Nintendo. It is Konami's.
+- RecompOne's license was left as “see the project”. It is MIT, by flaffy. And the credits left out most of what goes in the package:
+  .NET, Silk.NET, ImGui.NET, cimgui, Dear ImGui, NVorbis, StbImageSharp, the fonts and zlib.
+
+### Added
+
+- `tools/preparar.ps1`, `tools/compilar.ps1` and `tools/empaquetar.ps1`. No path to edit: everything goes in the folder that contains
+  the repository. They say which part of Visual Studio is missing, and leave a log of each step. Nothing is left outside that folder,
+  not even .NET's libraries.
+- Everything that is downloaded is fixed: the five repositories by their commit, and .NET by its SHA-512.
+- `tools/mosaicos.py` draws plain images for the package. Before, it could not be made without supplying your own.
+
+### Changed
+
+- The patch has its comments in English, and no longer carries the code for recording the sound to a file, which was there to find a
+  fault.
+- The package's name is the game's, and there is nothing to edit in the manifest. If you had one made with this recipe, the new one
+  is a different app: download your saves from the old one and upload them to the new one.
+
+### Removed
+
+- `tools/construir-uwp.ps1`, `tools/empaquetar-uwp.ps1`, `tools/partir_disco.py` and `package/Assets/`, replaced by the above.
 
 ## 1.0.3 — 2026-11-03
 

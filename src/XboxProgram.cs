@@ -8,11 +8,11 @@ using GameRuntime = RecompOne.Runtime.Runtime;
 
 namespace Chronicles.Xbox;
 
-// Entrada de Castlevania Chronicles en la Xbox (UWP + NativeAOT), en lugar de Program.cs.
-// SDL2 (worleydl/uwp-dep) se queda con la CoreApplication: Main le cede el control con SDL_WinRTRunApp y el
-// juego corre dentro de SdlMain, en el hilo de la CoreWindow, igual que Program.cs en el hilo principal.
-// Todo lo que el runtime escribe con rutas relativas (settings.json, interface.ini, carda.sav, cardb.sav)
-// va a LocalState, que pasa a ser el directorio actual; el disco va en LocalState\disc\chronicles.cue.
+// The way in to Castlevania Chronicles on the Xbox (UWP and NativeAOT), in place of the project's Program.cs.
+// SDL2 owns the CoreApplication: Main hands it control with SDL_WinRTRunApp, and the game runs inside SdlMain, on the
+// CoreWindow's thread, as Program.cs does on the main one. Whatever the runtime writes with relative paths
+// (settings.json, interface.ini, carda.sav, cardb.sav) goes to LocalState, which becomes the current directory. The disc
+// goes in LocalState\disc\chronicles.cue.
 internal static unsafe class XboxProgram
 {
     private const string Title = "Castlevania Chronicles";
@@ -34,11 +34,11 @@ internal static unsafe class XboxProgram
     private static int Main(string[] args)
     {
 #if XBOX_UWP
-        // En la Xbox, B es «atrás»: sin esto SDL deja que el sistema cierre la app.
+        // On the Xbox, B is “back”: without this, SDL lets the system close the app.
         SetHint("SDL_WINRT_HANDLE_BACK_BUTTON", "1");
         return SDL_WinRTRunApp(&SdlMain, null);
 #else
-        // Prueba en el PC: el mismo código sin WinRT; «LocalState» es la carpeta local\ junto al .exe.
+        // For trying it on the PC: the same code without WinRT. LocalState is the local\ folder next to the .exe.
         return Run(Path.Combine(AppContext.BaseDirectory, "local"), args.Length > 0 ? Path.GetFullPath(args[0]) : null);
 #endif
     }
@@ -74,12 +74,11 @@ internal static unsafe class XboxProgram
             {
                 view.Language = "en";
 #if XBOX_UWP
-                // La barra de menú se abre con F1 y se maneja con ratón: en la consola no sirve.
+                // The menu bar opens with F1 and needs a mouse: on the console it is no use.
                 view.HideTopBar = true;
-                // Sin interface.ini —el caso de la consola, donde nunca se ha abierto el menú— ViewConfig.VSync cae
-                // en «false» y la vista se crea con intervalo de intercambio 0: el juego presenta a mitad de barrido
-                // y se ve el desgarro (run.log: «[Host] swap interval: 0»). Va encendida de fábrica; si el usuario la
-                // apaga desde los ajustes, su interface.ini manda.
+                // Without an interface.ini, which is always the case on the console, vertical sync falls back to off and
+                // the picture tears (run.log says «[Host] swap interval: 0»). So it starts turned on; if an interface.ini
+                // says otherwise, that one wins.
                 if (!view.Values.ContainsKey("VSync")) view.VSync = true;
 #endif
             });
@@ -113,12 +112,9 @@ internal static unsafe class XboxProgram
         }
     }
 
-    // Un proceso UWP no recibe variables de entorno: las pone el port. La pantalla ancha experimental del proyecto
-    // (Widescreen.cs: 16:9 solo en la primera etapa) va APAGADA de fábrica desde el 2026-10-11, a pedido del
-    // usuario: se ve mal —bordes y objetos que entran tarde— y no hay ninguna versión panorámica mejor publicada,
-    // ni en el proyecto ni fuera de él. Hasta esa fecha iba encendida, porque en la consola no hay teclado para F8.
-    // LocalState\entorno.txt añade o cambia variables, una NOMBRE=valor por línea («#» comenta):
-    // CHRONICLES_WIDESCREEN=1 la recupera.
+    // A UWP process gets no environment variables, so they are set here. The project's experimental widescreen
+    // (Widescreen.cs, only in the first stage) is OFF: its edges show, and objects come in late. LocalState\entorno.txt adds or
+    // changes variables, one NAME=value per line («#» is a comment): CHRONICLES_WIDESCREEN=1 turns it on.
     private static void SetEnvironment(string local)
     {
         if (Environment.GetEnvironmentVariable("CHRONICLES_WIDESCREEN") == null)
@@ -135,8 +131,8 @@ internal static unsafe class XboxProgram
         Console.WriteLine($"[Xbox] CHRONICLES_WIDESCREEN={Environment.GetEnvironmentVariable("CHRONICLES_WIDESCREEN")}");
     }
 
-    // El Device Portal no acepta el .bin entero (528 MB pasan por D:\DevelopmentFiles, casi lleno): se sube en
-    // partes «<bin>.partNN» y aquí se unen la primera vez. Las partes se borran solo si la suma cuadra.
+    // The Device Portal does not always take the whole .bin (528 MB): it is uploaded in parts, «<bin>.partNN», and joined here
+    // the first time. The parts are deleted only if the sizes add up.
     private static string PrepareDisc(string discDir)
     {
         Directory.CreateDirectory(discDir);

@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<!-- Manifiesto del paquete UWP de Castlevania Chronicles para la Xbox Series en modo desarrollador.
-     El nombre visible sale de identidad-visual.xlsx (columna xbox_nombre); los mosaicos, de Assets\.
-     La versión SUBE en cada ciclo: la consola no reemplaza un paquete por otro de la misma
-     (xbox\herramientas\empaquetar-uwp.ps1 la pone al empaquetar). -->
+<!-- Nothing to edit here. tools/empaquetar.ps1 fills in Publisher with the subject of YOUR signing certificate (Windows
+     wants the two to be identical) and Version with its -Version. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
@@ -11,54 +8,45 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap mp rescap">
 
-  <!-- CAMBIA LAS DOS PRIMERAS LINEAS POR LAS TUYAS antes de empaquetar.
-
-       Publisher tiene que ser IDENTICO al sujeto de tu certificado de firma. Si no coinciden,
-       la consola rechaza el paquete.
-
-       Name es el nombre interno del paquete. Con el Publisher forma la FAMILIA, que es como la
-       consola reconoce al juego y de la que cuelga su LocalState. Eligelo una vez y dejalo. -->
+  <!-- Name is how the console knows it is the same game: its save, its settings and its disc hang from it. -->
   <Identity
-    Name="CHANGE-ME-CastlevaniaChronicles"
-    Publisher="CN=CHANGE-ME"
-    Version="0.1.0.0"
+    Name="CastlevaniaChronicles"
+    Publisher="CN=FILLED-IN-WHEN-PACKAGING"
+    Version="1.0.0.0"
     ProcessorArchitecture="x64" />
 
-  <mp:PhoneIdentity PhoneProductId="3c6e0b52-8d1f-4a7e-b9c4-71f0d2a5e6b8" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
+  <mp:PhoneIdentity PhoneProductId="e1c57a92-3b46-4f0a-8d21-96b0c4e7f58d" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
-    <DisplayName>Castlevania Chronicles Recomp</DisplayName>
-    <PublisherDisplayName>CHANGE-ME</PublisherDisplayName>
+    <DisplayName>Castlevania Chronicles</DisplayName>
+    <PublisherDisplayName>castlevania-chronicles-xbox</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
-  <!-- VCLibs va como framework, nunca copiado dentro: SDL2, Mesa y cimgui importan vcruntime140_app.dll
-       y msvcp140_app.dll, y con las DLL al lado del .exe la activación falla con 0x8027025B.
-       La consola tiene que tener el framework instalado. -->
+  <!-- The C++ libraries go here, as a dependency. With their DLLs inside the package it installs, and then does not open:
+       0x8027025B. -->
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
     <PackageDependency Name="Microsoft.VCLibs.140.00" MinVersion="14.0.33519.0" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />
   </Dependencies>
 
-  <!-- Con makeappx no vale Language="x-generate" (es un token de MSBuild): la consola lo rechaza
-       al registrar con 0x80070057. -->
+  <!-- A real language, and not Visual Studio's "x-generate": that one is for its own projects, and the console rejects it
+       with 0x80070057. -->
   <Resources>
     <Resource Language="EN-US"/>
     <Resource uap:Scale="200"/>
   </Resources>
 
   <Applications>
-    <!-- El ejecutable es NativeAOT (.NET 10) y la CoreApplication la monta SDL2 (SDL_WinRTRunApp);
-         EntryPoint no se instancia. -->
     <Application Id="App" Executable="CastlevaniaChronicles.exe" EntryPoint="CastlevaniaChronicles.App">
       <uap:VisualElements
-        DisplayName="Castlevania Chronicles Recomp"
+        DisplayName="Castlevania Chronicles"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png"
-        Description="UWP build of the RecompOne static recompilation of Castlevania Chronicles, for an Xbox Series in Developer Mode"
+        Description="UWP build of the RecompOne recompilation of Castlevania Chronicles, for an Xbox in Developer Mode"
         BackgroundColor="#000000">
-        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
         <uap:SplashScreen Image="Assets\SplashScreen.png" />
+        <uap:DefaultTile/>
       </uap:VisualElements>
     </Application>
   </Applications>

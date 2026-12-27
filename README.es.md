@@ -1,92 +1,100 @@
-# Castlevania Chronicles en la Xbox — el port UWP
+# Castlevania Chronicles en Xbox — el port UWP
 
-Cómo coger la recompilación estática [RecompOne](https://github.com/BlackLabelHQ/RecompOne) de
-*Castlevania Chronicles* (PlayStation, 2001) y hacerla correr **en una Xbox Series X en modo
-desarrollador**.
+Cómo coger la recompilación estática de *Castlevania Chronicles* (PlayStation, 2001),
+[Spicywonda/castlevania-chronicles-recomp](https://github.com/Spicywonda/castlevania-chronicles-recomp), y hacerla correr **en una
+Xbox Series X en modo desarrollador**, con tu propio disco.
 
 *(English: [README.md](README.md))*
 
-Este fue el primer juego de RecompOne que corrió en una consola: el recompilador convierte el código
-MIPS de la PlayStation en **C#**, así que el port es una aplicación .NET compilada con **NativeAOT
-para UWP**, sobre SDL2 y Mesa. Llega a la pantalla de la tarjeta de memoria a 1080p y se juega con
-mando, y está en dos consolas desde el 2026-10-02.
+No es un emulador. [RecompOne](https://github.com/BlackLabelHQ/RecompOne) traduce el código de la PlayStation a C#, y aquí ese C# se
+compila como un programa nativo para la consola, con NativeAOT, de .NET.
 
-## En qué consola se probó
+**Para compilarlo e instalarlo: [docs/INSTALL.es.md](docs/INSTALL.es.md)**, de una carpeta vacía al juego en la consola.
 
-**En una Xbox Series X**, en modo desarrollador. Las dos consolas en las que se construyó y se probó esto
-son Series X, así que es el único hardware al que se refiere cualquier cosa que se afirme aquí.
+## Hasta dónde se ha jugado
 
-**En una Series S no se ha probado nunca, ni una vez.** Es otra máquina: menos memoria disponible para un
-juego y una GPU más floja. Puede que funcione en una, puede que vaya más despacio, o puede que no
-arranque; nada de aquí se ha medido en ella. Si lo ejecutas en una Series S, lo que obtengas no es lo que
-dice este README, y ninguna de las cifras de aquí es una promesa sobre esa consola.
+- **La primera etapa**, con mando, el 2026-10-09. La versión de ese día solo traía el código de esa etapa, y el juego se cerró al
+  terminarla.
+- **La versión que se usa aquí las trae todas**, las ocho etapas y el final. En la consola se ha visto que arranca, encuentra el disco
+  y llega al aviso de la tarjeta de memoria; el mismo código, compilado para el PC, sigue hasta entrar en la primera etapa. Nadie ha
+  confirmado lo que hay después de esa etapa.
 
-## Qué es este repositorio
+Si llegas más lejos, [cuéntalo aquí](https://github.com/jajdp/castlevania-chronicles-xbox/issues/1).
 
-**Una receta.** Un parche a `RecompOne.Runtime` —el framework, que es MIT— más el anfitrión de Xbox,
-que es nuestro: un `Program.cs` para el punto de entrada de UWP, el archivo de proyecto que lo
-compila con NativeAOT, y los scripts que compilan, empaquetan y firman.
+## En qué consola se ha probado
 
-⚠ **Dónde va el parche es lo que hay que acertar.** **No** se aplica a un clon limpio de RecompOne:
-se aplica al árbol que prepara el *proyecto del juego*, que es RecompOne más los archivos C# que ese
-proyecto le añade (su carpeta `patches/`). Aplícalo sobre el `main` de RecompOne y git te dirá que el
-parche está roto, cuando lo que está mal es el orden. En [`docs/INSTALL.es.md`](docs/INSTALL.es.md)
-está la secuencia.
+**Una Xbox Series X**, en modo desarrollador. Es el único equipo del que habla lo que se afirma aquí.
 
-## Qué **no** es
+**En una Series S no se ha probado nunca, ni una vez.** Es otra máquina: menos memoria para un juego y una GPU más floja. Puede que
+funcione, que vaya más lento o que no arranque; aquí no se ha medido nada en ella. Si lo ejecutas en una Series S, lo que veas no es
+lo que cuenta este README, y ninguna de sus cifras promete nada sobre esa consola.
 
-Ninguna imagen de disco, ninguna BIOS, ningún código recompilado del juego, ningún ejecutable, ningún
-paquete, ningún arte y **ni una línea del proyecto del juego**, que no tiene licencia ninguna: lo que
-hace se describe, nunca se copia. Ver [`NOTICE.es.md`](NOTICE.es.md).
-
-## Qué hace falta antes
+## Lo que hay aquí
 
 | | |
 |---|---|
-| El proyecto del juego | [Spicywonda/castlevania-chronicles-recomp](https://github.com/Spicywonda/castlevania-chronicles-recomp) `v0.3.9`, **compilando y corriendo antes en tu PC** |
-| Tu propio disco | Un volcado NTSC de Castlevania Chronicles, más la BIOS que pide el proyecto |
-| SDK de .NET | 8 o posterior, con la carga de NativeAOT y el identificador de runtime de UWP |
-| Visual Studio 2022 | Por las herramientas de C++ con las que enlaza NativeAOT, y por `makeappx`/`signtool` |
-| Python 3 | Para `partir_disco.py`, que parte el disco para que el Device Portal lo acepte |
-| Una Xbox en modo desarrollador | Y un certificado para firmar |
+| `tools/` | Tres guiones que van de una carpeta vacía a un paquete firmado, con cada cosa en la versión exacta con la que se probó. Y los que usan por dentro: el que prepara tu disco y el que dibuja las imágenes sencillas |
+| `patches/` | Lo que cambia en RecompOne, en un solo parche |
+| `src/` | La entrada para la consola, y el proyecto que la compila |
+| `package/` | El manifiesto. No hay nada que editar en él |
+| `docs/` | [El paso a paso](docs/INSTALL.es.md), [cómo funciona](docs/HOW-IT-WORKS.es.md), [las versiones exactas](docs/DEPENDENCIES.es.md) y [las imágenes del paquete](docs/ASSETS.es.md), en inglés y en español |
 
-## Qué hubo que resolver
+## Lo que **no** hay aquí
+
+Ni disco, ni código del juego, ni programa compilado, ni paquete, ni imágenes, ni certificado de firma, ni ninguna de las bibliotecas
+que van en el paquete: los guiones las traen de donde las publican sus autores. Y **ni una línea del proyecto del juego**, que no
+tiene licencia: los guiones lo bajan en tu PC, de su propio repositorio. Mira [`NOTICE.es.md`](NOTICE.es.md).
+
+## Lo que necesitas antes
+
+| | |
+|---|---|
+| Un PC | Con Windows 10 u 11, Git, Python 3 y Visual Studio 2022. [INSTALL.es.md](docs/INSTALL.es.md) dice qué partes |
+| Tu propio disco | *Castlevania Chronicles* de PlayStation, la versión americana. No hace falta ninguna BIOS |
+| Una Xbox | En modo desarrollador |
+
+## Lo que hubo que resolver
+
+Es lo que costó tiempo. Los guiones ya se ocupan de todo:
 
 | | Síntoma | Arreglo |
 |---|---|---|
-| 1 | Un juego de .NET no puede ser una app UWP tal cual | NativeAOT lo compila a un binario nativo, y el anfitrión de `src/` le da el punto de entrada de WinRT |
-| 2 | `System.Text.Json` no compila con AOT aquí | Sustituido por un lector pequeño generado para la configuración (`RecompOneJson.cs`, en el parche) |
-| 3 | Las capas de audio y de entrada dan por hecho un escritorio | Rehechas sobre SDL2 para la consola, en `Audio.cs` y `InputManager.cs` |
-| 4 | En una Xbox no hay Vulkan | El renderizador pasa por Mesa, como en los demás ports de esta familia |
-| 5 | El disco no se podía subir: HTTP 500 | Las subidas van por `D:\DevelopmentFiles`, que es pequeño y suele estar casi lleno. `tools/partir_disco.py` parte la imagen y el anfitrión la junta en el primer arranque |
-| 6 | El 16:9 se veía mal, así que se apagó | Lo que va desde el 2026-10-11 es el 4:3 del original. No todo panorámico es una mejora |
+| 1 | .NET compila el programa mientras se ejecuta, y eso no sirve para una app de la consola | NativeAOT lo compila antes. Lo que compila código sobre la marcha, que son los mods, se queda fuera |
+| 2 | OpenGL deja de poder crear nada, con memoria de sobra | Lo provoca enseñar los primeros fotogramas. Los 32 primeros se dibujan, y no se enseñan |
+| 3 | SDL se niega a arrancar | La SDL de la consola no tiene vibración, y la biblioteca del motor se la pide. Se le pide solo lo que hay |
+| 4 | El sonido es apagado y chasquea | La conversión de 44,1 a 48 kHz se le dejaba a Windows. Ahora la hace la propia SDL |
+| 5 | La imagen se parte | La sincronía vertical iba apagada, porque aún no había archivo de ajustes. Empieza encendida |
+| 6 | Los avisos los dibuja una biblioteca que allí no se puede cargar | La que viene hecha es de escritorio. `cimgui` se compila de su código |
+| 7 | El juego se cierra al terminar la primera etapa | La primera versión del proyecto solo tenía el código de esa. La que se usa aquí las tiene todas |
+| 8 | Encender un mando con el juego en marcha cierra el juego | SDL deja puesto un error al abrirlo, aunque no haya fallado nada, y la ventana lo tomaba por suyo. Ahora se borra |
+| 9 | El portal de la consola rechaza a veces el disco, de 528 MB, con un error 500 | Va en partes de 150 MB, y el juego las junta la primera vez |
 
-## Cómo se verificó
-
-Sobre un clon del árbol que prepara el proyecto del juego, el 2026-10-14: el parche **aplica
-limpio**, y el resultado son **22 de 22 archivos idénticos, byte a byte**, al árbol del que salió el
-paquete instalado.
-
-Lo que **no** se vuelve a medir aquí es la compilación con NativeAOT: eso necesita el toolchain
-completo de .NET y la compilación del propio proyecto del juego. Lo que se afirma es la receta.
+El detalle está en [HOW-IT-WORKS.es.md](docs/HOW-IT-WORKS.es.md), y [cómo se
+comprobó](docs/HOW-IT-WORKS.es.md#cómo-se-ha-comprobado).
 
 ## Créditos y licencia
 
-**Casi nada de lo que hace que esto funcione es nuestro.** Este repositorio es una receta que une el trabajo de otros; sin cualquiera de estas piezas no habría port.
+**Casi nada de lo que hace que esto funcione es nuestro.** Este repositorio es una receta que junta el trabajo de otros; sin
+cualquiera de estas piezas no habría port.
 
 | Qué hace | Quién lo hizo | Licencia |
 |---|---|---|
-| **[RecompOne](https://github.com/BlackLabelHQ/RecompOne)** — el motor de recompilación de PS1 que hay debajo | **BlackLabelHQ** | see the project |
-| **[castlevania-chronicles-recomp](https://github.com/Spicywonda/castlevania-chronicles-recomp)** — recompila *Castlevania Chronicles* | **Spicywonda** | none declared |
-| **[SDL](https://github.com/libsdl-org/SDL)** — ventana, mando y audio | **Sam Lantinga** and the SDL contributors | zlib |
-| **[Mesa](https://mesa3d.org)** — la implementación de OpenGL que se usa en la consola | the **Mesa** contributors | MIT |
+| **[RecompOne](https://github.com/BlackLabelHQ/RecompOne)** — traduce el código de la PlayStation, y hace por debajo el trabajo de la consola | **flaffy** | MIT |
+| **[castlevania-chronicles-recomp](https://github.com/Spicywonda/castlevania-chronicles-recomp)** — la recompilación de *Castlevania Chronicles* | **Spicywonda** | ninguna declarada |
+| **[.NET](https://github.com/dotnet/runtime)** — el lenguaje, y NativeAOT | **Microsoft** y la **.NET Foundation** | MIT |
+| **[Silk.NET](https://github.com/dotnet/Silk.NET)** — con lo que el motor habla con la ventana, el mando y OpenGL | los colaboradores de **Silk.NET** | MIT |
+| **[ImGui.NET](https://github.com/ImGuiNET/ImGui.NET)**, **[cimgui](https://github.com/cimgui/cimgui)** y **[Dear ImGui](https://github.com/ocornut/imgui)** — los avisos y el contador de fotogramas | **Eric Mellino**; **Stephan Dilly**; **Omar Cornut** | MIT, las tres |
+| **[NVorbis](https://github.com/NVorbis/NVorbis)** y **[StbImageSharp](https://github.com/StbSharp/StbImageSharp)** — leen sonidos e imágenes | **Andrew Ward**; los colaboradores de **StbSharp**, a partir de la stb de **Sean Barrett** | MIT; dominio público o MIT |
+| Las letras de los avisos: **[Noto Sans y Noto Sans CJK](https://github.com/notofonts)**, y **[Font Awesome Free](https://fontawesome.com)** | **Google** y **Adobe**; **Fonticons** | SIL Open Font License 1.1 |
+| Las letras que hacen de las propias de la PlayStation, sacadas de **[Shinonome](http://openlab.ring.gr.jp/efont/)** | **Yasuyuki Furukawa** y **/efont/** | dominio público |
+| **[SDL](https://github.com/libsdl-org/SDL)** — ventana, mando y sonido en la consola | **Sam Lantinga** y los colaboradores de SDL; compilada para la consola por **Daniel Worley**, en [uwp-dep](https://github.com/worleydl/uwp-dep) | zlib |
+| **[Mesa](https://mesa3d.org)** — el OpenGL de la consola, en el mismo uwp-dep. Lleva **[zlib](https://zlib.net)**, y `dxil.dll`, de Microsoft | los colaboradores de **Mesa**; para UWP, **[aerisarn](https://github.com/aerisarn/mesa-uwp)**. zlib, **Jean-loup Gailly** y **Mark Adler** | MIT; zlib; y las condiciones de Microsoft |
 
-**La receta de empaquetado, las herramientas y esta documentación** son de **Recompilaciones**.
+**La entrada para la consola, los guiones y esta documentación** son de **Recompilaciones**, con [licencia MIT](LICENSE).
 
+Ni RecompOne ni el proyecto del juego tienen nada que ver con este port, y no le dan soporte. Si algo falla aquí, cuéntalo
+[aquí](https://github.com/jajdp/castlevania-chronicles-xbox/issues), y no a ellos.
 
-Port y herramientas de **Recompilaciones**, bajo la [licencia MIT](LICENSE) — la de RecompOne, que
-es lo que esto parchea.
-
-*Castlevania Chronicles* es © Konami. Sin afiliación con ellos, ni con Microsoft, ni con los autores
-de RecompOne o del proyecto del juego. El detalle está en [`NOTICE.es.md`](NOTICE.es.md); los
-titulares de derechos pueden escribir a **jajdpmail@gmail.com**.
+*Castlevania Chronicles* es © Konami. Este proyecto no tiene relación con Konami, con Microsoft ni con los autores de los proyectos de
+arriba, y no distribuye nada que les pertenezca: mira [`NOTICE.es.md`](NOTICE.es.md). Los titulares de derechos pueden escribir a
+**jajdpmail@gmail.com**.

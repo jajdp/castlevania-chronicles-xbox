@@ -1,78 +1,171 @@
-# Instalación — del proyecto del juego al juego en la consola
+# Compilarlo e instalarlo
 
 *(English: [INSTALL.md](INSTALL.md))*
 
-## 0. Dónde se escriben estas órdenes
+De una carpeta vacía al juego en la consola. Los pasos 2, 3 y 5 se siguieron así, con las órdenes de esta página, antes de
+publicarla. En un PC de 24 hilos con una conexión rápida tardan unos 5 minutos. El paquete hecho ese día no se ha instalado en una
+consola: [lo que se comprobó, y lo que no](HOW-IT-WORKS.es.md#cómo-se-ha-comprobado).
 
-**PowerShell** para todo esto (pulsa **Windows**, escribe `powershell`, **Entrar**), en una ventana
-**normal**: el certificado vive en el almacén de quien ejecuta la orden, así que «ejecutar como
-administrador» rompe el paso de la firma. El `-ExecutionPolicy Bypass` de los ejemplos es porque un
-Windows de fábrica no ejecuta un `.ps1`.
+## 1. Lo que necesita el PC
 
-## 1. Haz funcionar primero el proyecto del juego en tu PC
-
-Sigue [Spicywonda/castlevania-chronicles-recomp](https://github.com/Spicywonda/castlevania-chronicles-recomp)
-`v0.3.9` al pie de la letra, con tu propio disco y la BIOS que pide. Ese proyecto descarga RecompOne
-y le añade sus propios archivos C#. Si no corre en tu PC, nada de aquí va a ayudar.
-
-## 2. Aplicar el parche — y cuidado con el orden
-
-```powershell
-git apply <este repo>\patches\01-recompone-uwp.patch
-```
-
-⚠ **Ejecútalo dentro del árbol de RecompOne que preparó el proyecto del juego**, no en un clon nuevo
-de RecompOne. Nuestro parche va encima de los añadidos del propio proyecto, y aplicado al `main` de
-RecompOne git te dirá que el parche está roto. No lo está: está en el sitio equivocado.
-
-Medido el 2026-10-14: sobre el árbol preparado, el parche aplica limpio y reproduce, byte a byte,
-los 22 archivos del árbol del que salió el paquete instalado.
-
-## 3. Compilar el anfitrión con NativeAOT
-
-El anfitrión de Xbox está en `src/`: copia los tres archivos al proyecto del juego como su objetivo
-de Xbox y luego
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\construir-uwp.ps1
-```
-
-NativeAOT compila el C# que produjo el recompilador a un binario nativo, que es lo que hace posible
-publicar un juego de .NET como app UWP. Enlaza con las herramientas de C++ de Visual Studio, así que
-hay que tenerlas instaladas aunque aquí no haya nada de C++.
-
-## 4. Empaquetar, firmar e instalar
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\empaquetar-uwp.ps1 -Huella <tu huella>
-```
-
-Primero van tus mosaicos ([`ASSETS.es.md`](ASSETS.es.md)); este repositorio no trae ninguno. El
-`Publisher` de `package/Package.appxmanifest` tiene que ser **exactamente** el sujeto de tu
-certificado.
-
-Instala por el Device Portal (`https://<ip de la consola>:11443`, con el usuario y la
-contraseña de Dev Home), con el appx de `Microsoft.VCLibs.140.00` para x64 como dependencia y
-**un usuario conectado** en la consola.
-
-## 5. El disco, que no cabe
-
-```powershell
-python tools\partir_disco.py <tu imagen de disco> --salida <carpeta>
-```
-
-Las subidas a la consola van por `D:\DevelopmentFiles`, que es pequeño (5 GB) y suele estar casi
-lleno, y una imagen de disco de PS1 no cabe. El script la parte en trozos; el anfitrión los junta en
-el primer arranque. Sube los trozos de uno en uno: los archivos subidos dentro de un `.zip` quedan
-con permisos que el AppContainer no puede leer.
-
-## 6. Cuando algo sale mal
-
-| Lo que ves | Qué es |
+| | |
 |---|---|
-| `git apply` dice que el parche no aplica | Lo estás aplicando a un RecompOne limpio en vez del árbol que preparó el proyecto del juego (apartado 2) |
-| NativeAOT falla con `System.Text.Json` | El parche no está aplicado: eso lo sustituye por un lector que sobrevive al AOT |
-| La subida del disco falla con HTTP 500 | La imagen no se partió (apartado 5) |
-| La consola lo instala y al abrirlo no pasa nada | No hay usuario conectado en la consola |
-| Se instala pero el juego es el viejo | No subió la versión del paquete |
-| La imagen sale estirada | El 16:9 se apagó a propósito en la 0.1.0.4; el original es 4:3 |
+| **Windows** | 10 u 11, de 64 bits, con 16 GB de memoria, y unos 4 GB libres en la unidad donde se compila |
+| **[Git](https://git-scm.com/downloads/win)** | Cualquier versión reciente |
+| **[Python](https://www.python.org/downloads/windows/)** | 3.8 o más nuevo |
+| **[Visual Studio 2022](https://visualstudio.microsoft.com/vs/older-downloads/)** | Basta el Community, que es gratis. En su instalador: la carga de trabajo **Desarrollo para el escritorio con C++** (*Desktop development with C++*) y, en **Componentes individuales**, **Universal Windows Platform tools** (`Microsoft.VisualStudio.ComponentGroup.UWP.Support`), que su buscador encuentra por el nombre |
+| **Tu propio disco** | *Castlevania Chronicles* de PlayStation, la versión americana (`SLUS-01384`), como archivo `.cue` con su `.bin` al lado. No hace falta ninguna BIOS |
+
+Si falta algo, los guiones se paran enseguida y dicen qué. .NET no hay que instalarlo: el paso 2 lo trae y lo deja en su propia
+carpeta.
+
+**Todas las órdenes de esta página van en el mismo sitio:**
+
+> **Dónde se escribe:** en **PowerShell** —pulsa la tecla **Windows**, escribe `powershell` y pulsa **Enter**—, en una
+> ventana **normal**, no «como administrador». Desde la carpeta que se crea para esto, `C:\castlevania`.
+
+## 2. Bajarlo todo
+
+> **Dónde se escribe:** en **PowerShell** —pulsa la tecla **Windows**, escribe `powershell` y pulsa **Enter**—, en una
+> ventana **normal**, no «como administrador». Estas líneas crean la carpeta, `C:\castlevania`, y entran en ella.
+
+```powershell
+mkdir C:\castlevania
+cd C:\castlevania
+git clone https://github.com/jajdp/castlevania-chronicles-xbox
+powershell -ExecutionPolicy Bypass -File castlevania-chronicles-xbox\tools\preparar.ps1
+```
+
+La carpeta puede ser otra, siempre que su ruta sea corta y **no lleve espacios**.
+
+`preparar.ps1` trae el proyecto del juego, el motor sobre el que corre, .NET y las bibliotecas de la consola, y aplica los parches.
+Nada del juego en sí: esa parte es tuya. Baja unos 520 MB, y con una conexión rápida tarda dos minutos.
+
+**Ha ido bien si** termina con una línea verde, `todo listo en C:\castlevania`. Si se corta a medias, vuelve a ejecutarlo: lo que ya
+está se queda como está.
+
+## 3. Compilar el juego, con tu disco
+
+El código del juego no está en ninguno de esos proyectos: se lee de tu disco y se traduce aquí, en tu PC. Pon en la línea la ruta de
+**tu** disco:
+
+> **Dónde se escribe:** en **PowerShell** —pulsa la tecla **Windows**, escribe `powershell` y pulsa **Enter**—, en una
+> ventana **normal**, no «como administrador». Desde `C:\castlevania` (escribe antes `cd C:\castlevania`).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File castlevania-chronicles-xbox\tools\compilar.ps1 -Disco 'D:\discs\Castlevania Chronicles (USA).cue'
+```
+
+Unos tres minutos, casi todos en `compilar-4-juego`. Va con prioridad baja, así que el PC se puede seguir usando. Tu disco solo se
+lee.
+
+**Ha ido bien si** termina con `listo: C:\castlevania\game\salida\CastlevaniaChronicles.exe`, de unos 58 MB, y dice dónde ha dejado tu
+disco en partes, que es como lo necesita el paso 7.
+
+## 4. El certificado
+
+Una consola solo instala paquetes firmados, y la firma es tuya. **Una vez y nunca más**, crea un certificado:
+
+> **Dónde se escribe:** en **PowerShell** —pulsa la tecla **Windows**, escribe `powershell` y pulsa **Enter**—, en una
+> ventana **normal**, no «como administrador». Desde cualquier carpeta.
+
+```powershell
+New-SelfSignedCertificate -Type Custom -Subject 'CN=My Xbox packages' -FriendlyName 'My Xbox packages' `
+    -KeyUsage DigitalSignature -CertStoreLocation 'Cert:\CurrentUser\My' -NotAfter (Get-Date).AddYears(5) `
+    -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+```
+
+Se queda en tu usuario de Windows, y la consola no necesita una copia.
+
+## 5. El paquete
+
+> **Dónde se escribe:** en **PowerShell** —pulsa la tecla **Windows**, escribe `powershell` y pulsa **Enter**—, en una
+> ventana **normal**, no «como administrador». Desde `C:\castlevania` (escribe antes `cd C:\castlevania`).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File castlevania-chronicles-xbox\tools\empaquetar.ps1 -Version 1.0.0.0
+```
+
+**Ha ido bien si** termina con `listo: C:\castlevania\paquetes\CastlevaniaChronicles_1.0.0.0_x64.msix`, de unos 33 MB. Al lado deja
+`Microsoft.VCLibs.x64.14.00.appx`, las bibliotecas de C++ de Microsoft, que la consola pide. Si ya tenías otros certificados tuyos,
+se para y los enumera: elige uno con `-Certificado 'CN=My Xbox packages'`.
+
+El paquete sale con unas imágenes sencillas: una C sobre un fondo oscuro. Para poner las tuyas, mira [ASSETS.es.md](ASSETS.es.md).
+
+## 6. Instalarlo
+
+La consola tiene que estar en **modo desarrollador** ([cómo se activa](https://learn.microsoft.com/es-es/windows/uwp/xbox-apps/devkit-activation)),
+**con un perfil iniciado** y con su portal encendido: en **Dev Home**, pestaña **Home**, **Remote Access Settings**, marca
+**Enable Xbox Device Portal** y pon un usuario y una contraseña. La dirección la enseña ahí el propio Dev Home.
+
+1. En el PC, abre esa dirección en un navegador: `https://`, los números de la consola y `:11443` al final. El navegador avisa de
+   que el sitio no es de confianza, porque el certificado es de la propia consola: sigue adelante y escribe ese usuario y esa
+   contraseña.
+2. En **Home**, dentro de **My games & apps**, pulsa **Add**.
+3. Elige `C:\castlevania\paquetes\CastlevaniaChronicles_1.0.0.0_x64.msix` y pulsa **Next**.
+4. Como dependencia, elige `C:\castlevania\paquetes\Microsoft.VCLibs.x64.14.00.appx`, y pulsa **Start**.
+
+**Ha ido bien si** **Castlevania Chronicles** aparece en esa lista.
+
+## 7. Darle el disco
+
+1. En la consola, abre **Castlevania Chronicles** una vez. Todavía no tiene disco y lo pide, en una caja que con el mando no se puede
+   usar: da igual, esa primera vez es la que crea su carpeta. Sal con el botón **Xbox**, que lo cierra.
+2. En el portal, **File explorer** → **LocalAppData** → la carpeta que empieza por `CastlevaniaChronicles` → `LocalState` → `disc`.
+   Sube ahí los **cinco archivos** de `C:\castlevania\paquetes\disco`, de uno en uno: elígelo, pulsa **Upload** y espera a que
+   termine. ⚠ Tal cual, no dentro de un `.zip`: lo que descomprime la propia consola, el juego no lo puede leer.
+3. Ábrelo otra vez. La primera tarda un poco más, porque junta las partes.
+
+Va en partes porque el disco ocupa 528 MB, y el portal rechaza a veces archivos tan grandes.
+
+**Ha ido bien si** el juego dice que no hay datos guardados. Es el propio juego, que al empezar busca su tarjeta de memoria. El disco
+se queda allí: al actualizar el juego no hay que volver a subirlo.
+
+## 8. Jugar
+
+| PlayStation | Mando de Xbox |
+|---|---|
+| ✕, ○, □ y △ | **A**, **B**, **X** e **Y** |
+| L1 y R1; L2 y R2 | **LB** y **RB**; **LT** y **RT** |
+| Start y Select | **Menú** y **Ver** |
+| Cruceta | Cruceta, y también la palanca izquierda |
+
+Pulsar hacia dentro la palanca derecha enseña a cuántos fotogramas por segundo va, y pulsarla otra vez lo quita.
+
+⚠ **Salir con el botón Xbox cierra el juego**: es lo que hace el modo desarrollador. Guarda antes, en el juego, como lo harías en la
+PlayStation: lo que no hubieras guardado se pierde.
+
+La imagen es 4:3, como la original. El proyecto del juego tiene una pantalla ancha experimental, solo para la primera etapa, y no se
+ve bien: se notan los bordes, y hay cosas que entran tarde. Para probarla, haz un archivo de texto llamado `entorno.txt` con esta
+línea, `CHRONICLES_WIDESCREEN=1`, súbelo a `LocalState` y abre otra vez el juego. Sin ese archivo, vuelve a 4:3.
+
+## 9. Actualizarlo o quitarlo
+
+**Un paquete nuevo**, con otras imágenes o porque esta receta ha cambiado: `git -C castlevania-chronicles-xbox pull`, y después otra
+vez los pasos 2 (solo su última línea), 3 y 5, subiendo la versión cada vez: la consola no admite un paquete distinto con el mismo
+número, ni uno más bajo. Se instala encima: las partidas, los ajustes y el disco se quedan.
+
+**Quitarlo de la consola**: en Dev Home, sobre el juego, el botón **Ver** y **Uninstall**. ⚠ Se lleva **tus partidas**: son
+`LocalState\carda.sav` y `LocalState\cardb.sav`, las dos tarjetas de memoria, y el **File explorer** del portal deja bajarlas antes.
+
+**Del PC**: borra `C:\castlevania`, y el certificado si no lo usas para nada más: en `certmgr.msc`, dentro de **Personal**, y la copia
+que Windows deja en **Entidades de certificación intermedias**.
+
+## Cuando algo sale mal
+
+| Lo que ves | Lo que es |
+|---|---|
+| `A Visual Studio 2022 le falta: …` | Ese componente no está instalado: añádelo con el instalador de Visual Studio |
+| `Falta Python 3.8 o más nuevo` | No hay Python, o es viejo. Un Windows nuevo trae un `python` que solo abre la Tienda: ese no vale |
+| Falla un paso que empieza por `preparar-` | No hay conexión, o se ha cortado. Vuelve a ejecutarlo |
+| El que falla es `preparar-3-parches` | La vez anterior se cortó justo ahí. Borra `C:\castlevania\game` y vuelve a ejecutarlo |
+| `eso no es un .cue` | En `-Disco` va el `.cue`, y no el `.bin` |
+| `ese disco es …` | Es otro juego, u otra versión: solo sirve la americana, `SLUS-01384` |
+| Falla `compilar-4-juego`, y su registro habla de memoria | El PC se ha quedado sin ella. Cierra lo que no uses y vuelve a ejecutarlo |
+| La consola rechaza el paquete, o lo instala y sigue siendo el de antes | La versión no ha subido: el paso 5 con un `-Version` más alto |
+| El juego está instalado, y al abrirlo no hace nada | No hay ningún perfil iniciado en la consola: pasa después de cada reinicio |
+| Falla la subida | El juego no se ha abierto todavía: hasta entonces no existe su carpeta (paso 7) |
+| Sigue pidiendo el disco | Falta en `disc` alguno de los cinco archivos, o se subieron dentro de un `.zip` (paso 7) |
+
+Lo que el juego cuenta de sí mismo está en `LocalState\run.log`, que empieza de nuevo cada vez que se abre. La primera vez que
+encuentra el disco, dice `[Xbox] chronicles.bin: joined 4 parts, 528313296 bytes`.

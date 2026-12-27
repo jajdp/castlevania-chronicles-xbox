@@ -4,28 +4,28 @@
 
 ## Not affiliated
 
-Unofficial, noncommercial fan project. **Not affiliated with, endorsed by or connected to** the
-rights holders of *Castlevania Chronicles*, with Microsoft, or with the authors of the projects it builds on.
-*Castlevania Chronicles*, *Xbox* and all related names and marks belong to their respective owners. Nothing here
-is for sale.
+Unofficial, noncommercial fan project. **Not affiliated with, endorsed by or connected to** Konami, Microsoft, or the authors of the
+projects it builds on. *Castlevania Chronicles*, *PlayStation*, *Xbox* and all related names and marks belong to their respective
+owners. Nothing here is for sale.
 
 ## What this repository does not distribute
 
-No ROM or disc image, no BIOS, no extracted assets, no built binary, no package, no save data, no
-package tiles (those were made from the game's own artwork) and no signing certificate. The
-`.gitignore` blocks all of it by extension.
+No disc image. No game code, neither as it is on the disc nor translated. No built binary or package. No save data. None of the
+libraries that go in the package. No package images: the ones used on the console were made from the game's own artwork. No signing
+certificate, and no thumbprint of one. The `.gitignore` blocks all of it.
+
+The scripts download the other projects from where their authors publish them, on your PC, when you run them. The disc is yours, and
+never travels through here.
 
 ## What it does contain of other people's work
 
 | | Lines | What it is | License |
 |---|---|---|---|
-| Our own patch lines | 468 | What `01-recompone-uwp.patch` adds to RecompOne.Runtime | ours, MIT |
-| Quoted from RecompOne | 344 | The context lines a unified diff carries, plus the lines it replaces | MIT |
-| `src/` | 283 | The Xbox host: the UWP entry point, the NativeAOT project file and its build properties | ours, MIT |
-| `tools/` | 310 | Build, package and the disc splitter | ours, MIT |
-| From the game project | **0** | It has no license. What it does is described in the docs, never copied | — |
+| From RecompOne | 206 | In `patches/01-recompone-uwp.patch`: the 9 lines it replaces and the 197 around them, which the patch needs to find its place | [MIT](LICENSE), © 2026 flaffy |
+| From the game's project | **0** | It has no license. The patch goes on top of the changes that project makes to the engine, and it is written so that it does not quote any of them | — |
+| Ours | the rest | What the patch adds, the way in for the console and the project that compiles it, the scripts, the manifest and the documentation | MIT |
 
-The disc image and the BIOS are yours to supply and never travel through here. What the recipe carries about the disc is what `partir_disco.py` needs to split and rejoin it, and nothing of its content.
+Until version 1.0.3 this table said 0 and it was not true: the patch quoted 10 lines of the game's project, as context, in `Audio.cs`.
 
 ## Takedown
 

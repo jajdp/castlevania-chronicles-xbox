@@ -2,8 +2,7 @@ diff --git a/RecompOne.Runtime/Assets/AssetPack.cs b/RecompOne.Runtime/Assets/As
 index b3ce5e3..f6755d6 100644
 --- a/RecompOne.Runtime/Assets/AssetPack.cs
 +++ b/RecompOne.Runtime/Assets/AssetPack.cs
-@@ -9,7 +9,10 @@ public sealed class AssetPack : IDisposable
-     {
+@@ -10,5 +10,8 @@ public sealed class AssetPack : IDisposable
          PropertyNameCaseInsensitive = true,
          ReadCommentHandling = JsonCommentHandling.Skip,
 -        AllowTrailingCommas = true
@@ -13,13 +12,11 @@ index b3ce5e3..f6755d6 100644
 +#endif
      };
  
-     private readonly string _root;
 diff --git a/RecompOne.Runtime/Config/ConfigManager.cs b/RecompOne.Runtime/Config/ConfigManager.cs
 index 09bb2e6..89eef00 100644
 --- a/RecompOne.Runtime/Config/ConfigManager.cs
 +++ b/RecompOne.Runtime/Config/ConfigManager.cs
-@@ -19,7 +19,10 @@ public static class ConfigManager
-     private static readonly JsonSerializerOptions _opts = new()
+@@ -20,5 +20,8 @@ public static class ConfigManager
      {
          WriteIndented = true,
 -        DefaultIgnoreCondition = JsonIgnoreCondition.Never
@@ -29,10 +26,9 @@ index 09bb2e6..89eef00 100644
 +#endif
      };
  
-     private const string GameConfigPath = "settings.json";
 diff --git a/RecompOne.Runtime/Config/RecompOneJson.cs b/RecompOne.Runtime/Config/RecompOneJson.cs
 new file mode 100644
-index 0000000..ce70f6c
+index 0000000..7ea471e
 --- /dev/null
 +++ b/RecompOne.Runtime/Config/RecompOneJson.cs
 @@ -0,0 +1,12 @@
@@ -42,19 +38,18 @@ index 0000000..ce70f6c
 +
 +namespace RecompOne.Runtime.Config;
 +
-+// NativeAOT: System.Text.Json por reflexión no tiene código nativo para los genéricos con tipos de valor
-+// (JsonPropertyInfo<PadKind>). settings.json y los manifiestos de packs usan metadatos generados al compilar.
++// NativeAOT: through reflection, System.Text.Json has no native code for generics over value types
++// (JsonPropertyInfo<PadKind>). settings.json and the pack manifests use metadata generated while compiling.
 +[JsonSerializable(typeof(GameConfig))]
 +[JsonSerializable(typeof(PackManifest))]
 +internal sealed partial class RecompOneJson : JsonSerializerContext;
 +#endif
 diff --git a/RecompOne.Runtime/Host/Audio.cs b/RecompOne.Runtime/Host/Audio.cs
-index 1cc5b4d..9a208b6 100644
+index 1cc5b4d..82970d5 100644
 --- a/RecompOne.Runtime/Host/Audio.cs
 +++ b/RecompOne.Runtime/Host/Audio.cs
-@@ -32,6 +32,26 @@ internal static unsafe class Audio
-     private static double _maxMixMs, _totalMixMs;
-     private static int _refillPasses, _emptyQueueAfterStartup;
+@@ -21,4 +21,24 @@ internal static unsafe class Audio
+     private static short[] _sampleBuf = new short[FramesPerBuffer * 2];
  
 +#if RECOMPONE_UWP
 +    // Xbox: no OpenAL Soft for UWP; output goes through SDL2's audio queue (WinRT WASAPI).
@@ -72,15 +67,13 @@ index 1cc5b4d..9a208b6 100644
 +    private static int _targetBytes;
 +    private static readonly short[] _scaled = new short[FramesPerBuffer * 2];
 +    private static byte[] _deviceBuf = new byte[16384];
-+    private static int _minQueued = int.MaxValue;
++    private static int _minQueued = int.MaxValue, _ranDry;
 +    private static long _nextStatMs;
 +#endif
 +
-     private static void CaptureSamples()
-     {
-         if (_capture == null) return;
-@@ -70,6 +90,82 @@ internal static unsafe class Audio
- 
+     private static Thread? _mixerThread;
+     private static Spu? _spu;
+@@ -71,4 +91,80 @@ internal static unsafe class Audio
      public static void Initialize()
      {
 +#if RECOMPONE_UWP
@@ -161,17 +154,13 @@ index 1cc5b4d..9a208b6 100644
 +#else
          try
          {
-             _alc = ALContext.GetApi(true);
-@@ -114,6 +210,7 @@ internal static unsafe class Audio
-         {
+@@ -115,4 +211,5 @@ internal static unsafe class Audio
              Console.Error.WriteLine($"[Host] audio init failed: {e.Message}");
          }
 +#endif
      }
  
-     public static void Attach(Spu? spu)
-@@ -132,8 +229,10 @@ internal static unsafe class Audio
-     public static void SetMasterVolume(float volume)
+@@ -133,6 +230,8 @@ internal static unsafe class Audio
      {
          _masterVolume = Math.Clamp(volume, 0f, 1f);
 +#if !RECOMPONE_UWP
@@ -180,21 +169,20 @@ index 1cc5b4d..9a208b6 100644
 +#endif
      }
  
-     private static readonly int BufferMs = Math.Max(1, FramesPerBuffer * 1000 / 44100);
-@@ -150,6 +249,56 @@ internal static unsafe class Audio
+@@ -149,4 +248,56 @@ internal static unsafe class Audio
+     }
  
-     private static void FillBuffers(Spu spu)
-     {
 +#if RECOMPONE_UWP
++    private static void FillBuffers(Spu spu)
++    {
 +        var queued = (int)_sdl!.GetQueuedAudioSize(_sdlDevice);
-+        if (queued == 0) _restarts++;
++        if (queued == 0) _ranDry++;
 +        if (queued < _minQueued) _minQueued = queued;
 +        // SPU blocks of FramesPerBuffer at 44.1 kHz until ~QueueMs of device-rate audio is queued (the bound keeps a
 +        // resampler that produces nothing from mixing ahead forever).
 +        for (var blocks = 0; queued < _targetBytes && blocks < 64; blocks++)
 +        {
 +            spu.Mix(_sampleBuf, FramesPerBuffer, synchronizeIrq: true);
-+            CaptureSamples();
 +
 +            var gain = _masterVolume;
 +            for (var i = 0; i < _sampleBuf.Length; i++) _scaled[i] = (short)(_sampleBuf[i] * gain);
@@ -229,30 +217,25 @@ index 1cc5b4d..9a208b6 100644
 +        {
 +            if (_nextStatMs != 0)
 +                Console.WriteLine($"[audio] last 10 s: queue min {(long)_minQueued * 1000 / ((long)_deviceRate * 4)} ms, " +
-+                                  $"empty at refill {_restarts}");
++                                  $"empty at refill {_ranDry}");
 +            _nextStatMs = now + 10000;
 +            _minQueued = int.MaxValue;
-+            _restarts = 0;
++            _ranDry = 0;
 +        }
++    }
 +#else
-         _al!.GetSourceProperty(_source, GetSourceInteger.BuffersProcessed, out var processed);
-         _maxProcessed = Math.Max(_maxProcessed, processed);
-         if (processed > 0)
-@@ -180,10 +329,26 @@ internal static unsafe class Audio
-             _restarts++;
-             _al.SourcePlay(_source);
-         }
-+#endif
+     private static void FillBuffers(Spu spu)
+     {
+@@ -183,6 +334,20 @@ internal static unsafe class Audio
      }
  
++#endif
      public static void Shutdown()
      {
 +#if RECOMPONE_UWP
 +        if (_sdl == null) return;
 +        _running = false;
 +        _mixerThread?.Join();
-+        _capture?.Dispose();
-+        _capture = null;
 +        _sdl.CloseAudioDevice(_sdlDevice);
 +        _sdlDevice = 0;
 +        if (_resampler != null)
@@ -264,49 +247,50 @@ index 1cc5b4d..9a208b6 100644
 +#endif
          if (_alc == null) return;
          _running = false;
-         _mixerThread?.Join();
 diff --git a/RecompOne.Runtime/Host/InputManager.cs b/RecompOne.Runtime/Host/InputManager.cs
-index e191dad..26a86e7 100644
+index e191dad..01aefee 100644
 --- a/RecompOne.Runtime/Host/InputManager.cs
 +++ b/RecompOne.Runtime/Host/InputManager.cs
-@@ -149,6 +149,21 @@ internal static unsafe class InputManager
-         _sdl = null;
+@@ -150,4 +150,26 @@ internal static unsafe class InputManager
      }
  
 +#if RECOMPONE_UWP
 +    private static int _joystickCount = -1;
 +
-+    // Xbox: la ventana también es de SDL y su bucle (Silk.NET) se lleva todos los eventos, así que aquí no se
-+    // vacía la cola. Las altas y bajas de mandos se ven en el número de joysticks, que SDL actualiza al bombear.
++    // Xbox: the window is SDL's too, and its loop (Silk.NET) takes every event, so the queue is not drained here.
++    // Controllers coming and going show in the number of joysticks, which SDL updates when it pumps.
 +    private static void PollGamepadEvents()
 +    {
 +        if (_sdl == null) return;
 +        var count = _sdl.NumJoysticks();
-+        if (count == _joystickCount) return;
-+        Console.WriteLine($"[Input] joysticks: {count}");
-+        _joystickCount = count;
-+        Rescan();
++        if (count != _joystickCount)
++        {
++            Console.WriteLine($"[Input] joysticks: {count}");
++            _joystickCount = count;
++            Rescan();
++        }
++
++        // Opening a controller leaves an error behind in SDL even when nothing is wrong («Unexpected controller element
++        // crc»), and the window (Silk.NET) takes any error it finds there for its own: turning a controller on halfway
++        // through closed the game.
++        _sdl.ClearError();
 +    }
 +#else
      private static void PollGamepadEvents()
      {
-         if (_sdl == null) return;
-@@ -178,6 +193,7 @@ internal static unsafe class InputManager
- 
+@@ -179,4 +201,5 @@ internal static unsafe class InputManager
          if (changed) Rescan();
      }
 +#endif
  
      private static void CloseControllers()
-     {
-@@ -345,6 +361,20 @@ internal static unsafe class InputManager
-                cfg.Up.Length > 0 || cfg.Down.Length > 0 || cfg.Left.Length > 0 || cfg.Right.Length > 0;
+@@ -346,4 +369,18 @@ internal static unsafe class InputManager
      }
  
 +#if RECOMPONE_UWP
-+    // Xbox: R3 (el clic del stick derecho) enciende y apaga el contador de FPS, que en la consola se dibuja como un
-+    // rótulo suelto porque la barra de menús va oculta (HostWindow). El juego no usa ese botón; el mando va como
-+    // digital salvo que se pida analógico. Se mira el flanco en la palabra de botones ya compuesta (0 = pulsado).
++    // Xbox: R3 (clicking the right stick) turns the FPS counter on and off. On the console it is drawn on its own,
++    // because the menu bar is hidden (HostWindow). The game does not use that button: the pad is a digital one unless
++    // an analog one is asked for. The edge is read from the finished button word (0 = pressed).
 +    private static bool _r3Held;
 +
 +    private static void ToggleFpsWithR3(ushort state)
@@ -319,9 +303,7 @@ index e191dad..26a86e7 100644
 +
      private static void PollGamepads()
      {
-         if (_sdl == null) return;
-@@ -353,6 +383,9 @@ internal static unsafe class InputManager
-         {
+@@ -354,4 +391,7 @@ internal static unsafe class InputManager
              var bind = ConfigManager.Game.PadFor(0);
              Controller.State = PadState(_pad0, bind, Controller.State);
 +#if RECOMPONE_UWP
@@ -329,23 +311,21 @@ index e191dad..26a86e7 100644
 +#endif
              Controller.LeftX = Axis(_pad0, bind.LeftStickX);
              Controller.LeftY = Axis(_pad0, bind.LeftStickY);
-             Controller.RightX = Axis(_pad0, bind.RightStickX);
 diff --git a/RecompOne.Runtime/Host/Window/HostWindow.cs b/RecompOne.Runtime/Host/Window/HostWindow.cs
-index 757c064..621dacb 100644
+index 757c064..42189c5 100644
 --- a/RecompOne.Runtime/Host/Window/HostWindow.cs
 +++ b/RecompOne.Runtime/Host/Window/HostWindow.cs
-@@ -13,10 +13,40 @@ namespace RecompOne.Runtime.Host;
- 
+@@ -14,8 +14,35 @@ namespace RecompOne.Runtime.Host;
  public static class HostWindow
  {
 +#if RECOMPONE_UWP
-+    // Xbox (UWP): el backend SDL de Silk.NET solo ofrece vistas en WinRT (SDL_GetPlatform() = "WinRT"),
-+    // así que aquí hay IView en vez de IWindow: sin título, icono ni modo de ventana.
++    // Xbox (UWP): on WinRT, Silk.NET's SDL backend only gives views (SDL_GetPlatform() = "WinRT"), so this is an
++    // IView and not an IWindow: no title, no icon and no window mode.
 +    private static IView? _window;
 +    private static string _title = "";
 +
-+    // Mesa en la Xbox: presentar durante los primeros fotogramas deja el contexto sin poder crear recursos
-+    // (GL_OUT_OF_MEMORY para siempre). Se dibujan, pero no se presentan.
++    // Mesa on the Xbox: presenting the first frames leaves the context unable to create anything more
++    // (GL_OUT_OF_MEMORY from then on). They are drawn, but not presented.
 +    private const int SkippedPresents = 32;
 +    private static int _presents;
 +#else
@@ -356,51 +336,42 @@ index 757c064..621dacb 100644
      private static bool _headless;
 +
 +#if RECOMPONE_UWP
-+    // En WinRT la plataforma de Silk.NET es «view-only» y su DoEvents lanza
-+    // NotImplementedException en CADA cuadro. Avisar siempre llenaba run.log con 35 367 líneas
-+    // iguales (el 99,7 % del archivo) y escondía lo demás, incluidas las cargas de overlay que
-+    // hacían falta para depurar el cierre tras el primer nivel (2026-10-10). Se deja una vez por
-+    // tipo y mensaje, y con el tipo delante, que es el dato que faltaba.
-+    private static readonly HashSet<string> _avisados = [];
++    // On WinRT, Silk.NET's platform is view-only and its DoEvents throws NotImplementedException on EVERY frame.
++    // Logging it each time buried everything else in run.log: once for each type and message is enough.
++    private static readonly HashSet<string> _warned = [];
 +
-+    private static void AvisarUnaVez(Exception e)
++    private static void WarnOnce(Exception e)
 +    {
-+        var clave = e.GetType().FullName + ": " + e.Message;
-+        if (_avisados.Add(clave))
-+            Console.WriteLine($"[Host] {clave} (no se repite este aviso)");
++        var key = e.GetType().FullName + ": " + e.Message;
++        if (_warned.Add(key))
++            Console.WriteLine($"[Host] {key} (not repeated)");
 +    }
 +#else
-+    private static void AvisarUnaVez(Exception e) => Console.WriteLine(e.Message);
++    private static void WarnOnce(Exception e) => Console.WriteLine(e.Message);
 +#endif
      private static Gpu? _gpu;
  
-     private static uint _displayTex;
-@@ -49,6 +79,7 @@ public static class HostWindow
- 
+@@ -50,4 +77,5 @@ public static class HostWindow
      private static unsafe float QueryDpiScale()
      {
 +#if !RECOMPONE_UWP
          try
          {
-             var glfw = Silk.NET.GLFW.Glfw.GetApi();
-@@ -64,6 +95,7 @@ public static class HostWindow
-         {
+@@ -65,4 +93,5 @@ public static class HostWindow
              Console.WriteLine($"[Host] cant read scale: {e.Message}");
          }
 +#endif
  
          try
-         {
-@@ -114,9 +146,31 @@ public static class HostWindow
-         Pgxp.Pgxp.Load();
+@@ -115,7 +144,29 @@ public static class HostWindow
          Interp.Interp.Load();
  
 +#if RECOMPONE_UWP
 +        _title = title;
-+        // El SDL de WinRT viene sin háptico: con Sdl.InitHaptic (lo trae SdlProvider por defecto) SDL_Init falla.
++        // SDL for WinRT comes without haptics: with Sdl.InitHaptic, which is SdlProvider's default, SDL_Init fails.
 +        Silk.NET.SDL.SdlProvider.InitFlags = Silk.NET.SDL.Sdl.InitVideo | Silk.NET.SDL.Sdl.InitJoystick |
 +                                             Silk.NET.SDL.Sdl.InitGamecontroller | Silk.NET.SDL.Sdl.InitEvents;
-+        // NativeAOT: las plataformas se registran a mano (Silk.NET las busca por reflexión).
++        // NativeAOT: the platforms are registered by hand (Silk.NET looks for them through reflection).
 +        Silk.NET.Windowing.Sdl.SdlWindowing.Use();
 +        Silk.NET.Input.Sdl.SdlInput.Use();
 +#endif
@@ -422,22 +393,18 @@ index 757c064..621dacb 100644
 +#else
                  var options = WindowOptions.Default with
                  {
-                     Size = new Vector2D<int>(1280, 720),
-@@ -128,6 +182,7 @@ public static class HostWindow
-                     API = api
+@@ -129,4 +180,5 @@ public static class HostWindow
                  };
                  _window = Silk.NET.Windowing.Window.Create(options);
 +#endif
                  FrameClock.VSync = ConfigManager.View.VSync;
                  Interp.Interp.VSync = ConfigManager.View.VSync;
-                 Interp.Interp.RefreshRate = QueryRefreshRate();
-@@ -143,6 +198,21 @@ public static class HostWindow
-             {
+@@ -144,4 +196,19 @@ public static class HostWindow
                  Console.Error.WriteLine(
                      $"[Host] context {api.Version.MajorVersion}.{api.Version.MinorVersion} unavailable: {e.Message}");
 +#if RECOMPONE_UWP
-+                // La plataforma SDL guarda la primera vista que crea y WinRT admite una sola ventana SDL:
-+                // para probar la versión siguiente hay que soltar las dos.
++                // The SDL platform keeps the first view it creates, and WinRT takes only one SDL window: both have to
++                // be let go before trying the next version.
 +                try
 +                {
 +                    _window?.Dispose();
@@ -452,9 +419,7 @@ index 757c064..621dacb 100644
 +#endif
                  _window = null;
              }
- 
-@@ -150,6 +220,13 @@ public static class HostWindow
-         _headless = true;
+@@ -151,4 +218,11 @@ public static class HostWindow
      }
  
 +#if RECOMPONE_UWP
@@ -466,25 +431,19 @@ index 757c064..621dacb 100644
 +#else
      public static string Title
      {
-         get => _window?.Title ?? "";
-@@ -158,6 +235,7 @@ public static class HostWindow
-             if (_window != null) _window.Title = value ?? "";
+@@ -159,4 +233,5 @@ public static class HostWindow
          }
      }
 +#endif
  
      public static void SetTitle(string title)
-     {
-@@ -201,6 +279,7 @@ public static class HostWindow
-     public static void ClearIcon()
+@@ -202,4 +277,5 @@ public static class HostWindow
      {
          _pendingIcon = null;
 +#if !RECOMPONE_UWP
          if (_window == null) return;
          try
-         {
-@@ -210,10 +289,15 @@ public static class HostWindow
-         {
+@@ -211,8 +287,13 @@ public static class HostWindow
              Console.Error.WriteLine($"[Host] failed to clear icon: {e.Message}");
          }
 +#endif
@@ -493,40 +452,32 @@ index 757c064..621dacb 100644
      private static void Apply(Silk.NET.Core.RawImage image)
      {
 +#if RECOMPONE_UWP
-+        // UWP: el icono es el del paquete (Assets del manifiesto).
++        // UWP: the icon is the package's (Assets in the manifest).
 +    }
 +#else
          if (_window == null) return;
          try
-         {
-@@ -225,6 +309,7 @@ public static class HostWindow
-             Console.Error.WriteLine($"[Host] failed to set icon: {e.Message}");
+@@ -226,4 +307,5 @@ public static class HostWindow
          }
      }
 +#endif
  
      private static byte[]? Decode(byte[] data, out int width, out int height)
-     {
-@@ -285,7 +370,7 @@ public static class HostWindow
-         }
+@@ -286,5 +368,5 @@ public static class HostWindow
          catch (Exception e)
          {
 -            Console.WriteLine(e.Message);
-+            AvisarUnaVez(e);
++            WarnOnce(e);
          }
  
-         if (_window.IsClosing)
-@@ -324,7 +409,7 @@ public static class HostWindow
-         }
+@@ -325,5 +407,5 @@ public static class HostWindow
          catch (Exception e)
          {
 -            Console.WriteLine(e.Message);
-+            AvisarUnaVez(e);
++            WarnOnce(e);
          }
          
-         if (_window.IsClosing)
-@@ -394,13 +479,16 @@ public static class HostWindow
- 
+@@ -395,11 +477,14 @@ public static class HostWindow
      public static void SetFullscreen(bool on)
      {
 +#if !RECOMPONE_UWP
@@ -541,17 +492,13 @@ index 757c064..621dacb 100644
 +#if !RECOMPONE_UWP
          try
          {
-             var handle = _window?.Native?.Glfw;
-@@ -413,6 +501,7 @@ public static class HostWindow
-         {
+@@ -414,4 +499,5 @@ public static class HostWindow
              Console.WriteLine($"[Host] auto-iconify unavailable: {e.Message}");
          }
 +#endif
      }
  
-     public static bool IsKeyDown(Key k)
-@@ -597,19 +686,28 @@ public static class HostWindow
-     {
+@@ -598,6 +684,10 @@ public static class HostWindow
          try
          {
 +#if RECOMPONE_UWP
@@ -562,8 +509,7 @@ index 757c064..621dacb 100644
 +#endif
          }
          catch
-         {
-             return false;
+@@ -606,9 +696,14 @@ public static class HostWindow
          }
      }
 -    
@@ -579,17 +525,13 @@ index 757c064..621dacb 100644
 +#else
              var glfw = Silk.NET.GLFW.Glfw.GetApi();
              var monitor = glfw.GetPrimaryMonitor();
-             if (monitor == null) return 0;
-@@ -619,6 +717,7 @@ public static class HostWindow
-             
+@@ -620,4 +715,5 @@ public static class HostWindow
              var rate = mode->RefreshRate;
              return rate is > 0 and <= 1000 ? rate : 0;
 +#endif
          }
          catch (Exception e)
-         {
-@@ -677,6 +776,10 @@ public static class HostWindow
- 
+@@ -678,4 +774,8 @@ public static class HostWindow
          if (!ConfigManager.View.HideTopBar)
              MainMenuBar.Draw();
 +#if RECOMPONE_UWP
@@ -598,9 +540,7 @@ index 757c064..621dacb 100644
 +#endif
  
          DrawDockspace();
-         PanelManager.DrawPanels();
-@@ -684,7 +787,33 @@ public static class HostWindow
-         gl.BindFramebuffer(FramebufferTarget.Framebuffer, 0);
+@@ -685,5 +785,31 @@ public static class HostWindow
          gl.Viewport(0, 0, (uint)fbDef.X, (uint)fbDef.Y);
          _imgui.Render();
 +#if RECOMPONE_UWP
@@ -610,9 +550,9 @@ index 757c064..621dacb 100644
 +    }
 +
 +#if RECOMPONE_UWP
-+    // Xbox: el contador de FPS vive en la barra de menús (MainMenuBar.DrawFps), que aquí va oculta porque no hay
-+    // ratón. Con la barra oculta se dibuja aparte, arriba a la izquierda, sobre un recuadro translúcido. Lo gobierna
-+    // el mismo ajuste de siempre, View.ShowFps, que R3 enciende y apaga (InputManager).
++    // Xbox: the FPS counter lives in the menu bar (MainMenuBar.DrawFps), which is hidden here because there is no mouse.
++    // With the bar hidden it is drawn on its own, at the top left, over a translucent box. The same setting as always
++    // rules it, View.ShowFps, and R3 turns it on and off (InputManager).
 +    private static void DrawFpsOverlay()
 +    {
 +        if (!ConfigManager.View.ShowFps) return;
@@ -632,12 +572,11 @@ index 757c064..621dacb 100644
 +#endif
  
      private static void DrawDockspace()
-     {
 diff --git a/RecompOne.Runtime/Host/Window/Popups/DiscPickerPopup.cs b/RecompOne.Runtime/Host/Window/Popups/DiscPickerPopup.cs
-index c8f0600..c639219 100644
+index c8f0600..b8b5543 100644
 --- a/RecompOne.Runtime/Host/Window/Popups/DiscPickerPopup.cs
 +++ b/RecompOne.Runtime/Host/Window/Popups/DiscPickerPopup.cs
-@@ -1,6 +1,8 @@
+@@ -1,5 +1,7 @@
  using System.Numerics;
  using ImGuiNET;
 +#if !RECOMPONE_UWP
@@ -645,32 +584,26 @@ index c8f0600..c639219 100644
 +#endif
  using RecompOne.Runtime.Config;
  
- namespace RecompOne.Runtime.Host.Window;
-@@ -52,6 +54,10 @@ public sealed class DiscPickerPopup : Popup
- 
+@@ -53,4 +55,8 @@ public sealed class DiscPickerPopup : Popup
      private void Browse()
      {
 +#if RECOMPONE_UWP
-+        // UWP: no hay diálogo de archivos nativo; el disco va en LocalState\disc\.
++        // UWP: there is no native file dialog; the disc goes in LocalState\disc\.
 +        _error = Localization.T("disc.error.dialog", "not available on this platform");
 +#else
          try
          {
-             string? directory = null;
-@@ -69,6 +75,7 @@ public sealed class DiscPickerPopup : Popup
-         {
+@@ -70,4 +76,5 @@ public sealed class DiscPickerPopup : Popup
              _error = Localization.T("disc.error.dialog", e.Message);
          }
 +#endif
      }
  
-     private void Confirm()
 diff --git a/RecompOne.Runtime/Host/Window/Popups/ModsPopup.cs b/RecompOne.Runtime/Host/Window/Popups/ModsPopup.cs
 index 08d2398..2c5e120 100644
 --- a/RecompOne.Runtime/Host/Window/Popups/ModsPopup.cs
 +++ b/RecompOne.Runtime/Host/Window/Popups/ModsPopup.cs
-@@ -292,7 +292,11 @@ public sealed class ModsPopup : Popup
-         {
+@@ -293,5 +293,9 @@ public sealed class ModsPopup : Popup
              var root = ModLoader.Root;
              if (string.IsNullOrEmpty(root)) root = Path.GetFullPath("mods");
 +#if RECOMPONE_UWP
@@ -680,12 +613,11 @@ index 08d2398..2c5e120 100644
 +#endif
          }
          catch (Exception e)
-         {
 diff --git a/RecompOne.Runtime/Host/Window/Settings/Sections/PathsSettingsSection.cs b/RecompOne.Runtime/Host/Window/Settings/Sections/PathsSettingsSection.cs
 index 77c2dd1..289ca78 100644
 --- a/RecompOne.Runtime/Host/Window/Settings/Sections/PathsSettingsSection.cs
 +++ b/RecompOne.Runtime/Host/Window/Settings/Sections/PathsSettingsSection.cs
-@@ -1,6 +1,8 @@
+@@ -1,5 +1,7 @@
  using System.Numerics;
  using ImGuiNET;
 +#if !RECOMPONE_UWP
@@ -693,35 +625,30 @@ index 77c2dd1..289ca78 100644
 +#endif
  using RecompOne.Runtime.Config;
  
- namespace RecompOne.Runtime.Host.Window;
-@@ -96,6 +98,7 @@ internal sealed class PathsSettingsSection : ISettingsSection
-             {
+@@ -97,4 +99,5 @@ internal sealed class PathsSettingsSection : ISettingsSection
              }
  
 +#if !RECOMPONE_UWP
              using var dialog = new NativeFileDialog();
              if (save) dialog.SaveFile();
-             else dialog.SelectFile();
-@@ -106,6 +109,7 @@ internal sealed class PathsSettingsSection : ISettingsSection
-                 result = picked;
+@@ -107,4 +110,5 @@ internal sealed class PathsSettingsSection : ISettingsSection
                  changed = true;
              }
 +#endif
          }
  
-         return changed;
 diff --git a/RecompOne.Runtime/Modding/ModLoader.Uwp.cs b/RecompOne.Runtime/Modding/ModLoader.Uwp.cs
 new file mode 100644
-index 0000000..94586ac
+index 0000000..5097eac
 --- /dev/null
 +++ b/RecompOne.Runtime/Modding/ModLoader.Uwp.cs
 @@ -0,0 +1,53 @@
 +#if RECOMPONE_UWP
 +namespace RecompOne.Runtime.Modding;
 +
-+// Xbox (UWP + NativeAOT): los mods se compilan con Roslyn y se enganchan con MonoMod, y las dos cosas
-+// generan código en tiempo de ejecución, que NativeAOT no admite. Esta versión conserva la API pública
-+// de ModLoader (la usan Entry.cs, generado, y el popup de mods) sin cargar nada.
++// Xbox (UWP and NativeAOT): mods are compiled with Roslyn and hooked with MonoMod, and both generate code at run time,
++// which NativeAOT does not allow. This version keeps ModLoader's public API, which the generated Entry.cs and the mods
++// popup use, and loads nothing.
 +public sealed class ModEntry
 +{
 +    public ModInfo Info = null!;
@@ -770,11 +697,10 @@ index 0000000..94586ac
 +}
 +#endif
 diff --git a/RecompOne.Runtime/RecompOne.Runtime.csproj b/RecompOne.Runtime/RecompOne.Runtime.csproj
-index 237f864..9fc4ee5 100644
+index 237f864..fac168b 100644
 --- a/RecompOne.Runtime/RecompOne.Runtime.csproj
 +++ b/RecompOne.Runtime/RecompOne.Runtime.csproj
-@@ -23,15 +23,32 @@
-     </ItemGroup>
+@@ -24,10 +24,6 @@
  
      <ItemGroup>
 -        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.6.0"/>
@@ -785,10 +711,10 @@ index 237f864..9fc4ee5 100644
 -        <PackageReference Include="Silk.NET.OpenAL.Soft.Native" Version="1.23.1"/>
          <PackageReference Include="Silk.NET.OpenGL.Extensions.ImGui" Version="2.22.0"/>
          <PackageReference Include="Silk.NET.SDL" Version="2.23.0"/>
-         <PackageReference Include="StbImageSharp" Version="2.30.15"/>
+@@ -35,3 +31,24 @@
      </ItemGroup>
  
-+    <!-- Escritorio: mods (Roslyn + MonoMod), diálogos nativos y OpenAL Soft. -->
++    <!-- Desktop: mods (Roslyn and MonoMod), native dialogs and OpenAL Soft. -->
 +    <ItemGroup Condition="'$(RecompOneUwp)' != 'true'">
 +        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.6.0"/>
 +        <PackageReference Include="MonoMod.RuntimeDetour" Version="25.3.6"/>
@@ -796,7 +722,7 @@ index 237f864..9fc4ee5 100644
 +        <PackageReference Include="Silk.NET.OpenAL.Soft.Native" Version="1.23.1"/>
 +    </ItemGroup>
 +
-+    <!-- Xbox (UWP + NativeAOT): ventana, entrada y audio por SDL2; sin mods ni diálogos nativos. -->
++    <!-- Xbox (UWP and NativeAOT): window, input and audio through SDL2; no mods and no native dialogs. -->
 +    <PropertyGroup Condition="'$(RecompOneUwp)' == 'true'">
 +        <DefineConstants>$(DefineConstants);RECOMPONE_UWP</DefineConstants>
 +    </PropertyGroup>

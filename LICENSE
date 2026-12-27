@@ -22,17 +22,16 @@ SOFTWARE.
 
 ---
 
-This MIT license covers the FIRST-PARTY work in this repository: the Xbox host and UWP entry
-point (src/), the patch, build, packaging and disc tooling (tools/), the package manifest
-(package/), and the documentation.
+What each part is, in this repository:
 
-It is the license of the framework this patches, BlackLabelHQ/RecompOne
-(https://github.com/BlackLabelHQ/RecompOne), MIT, Copyright (c) 2026 flaffy. The game project,
-Spicywonda/castlevania-chronicles-recomp, publishes NO license, so no line of it is reproduced
-here - not as a patch and not as diff context. What it needs is described in docs/.
+- The way in for the console and the project that compiles it (src/), the scripts (tools/), the
+  manifest (package/), what the patch adds (patches/) and the documentation are FIRST-PARTY work,
+  under the license above.
+- The lines that patches/01-recompone-uwp.patch quotes so that it knows where each change goes are
+  from BlackLabelHQ/RecompOne (https://github.com/BlackLabelHQ/RecompOne), under the same MIT
+  License, Copyright (c) 2026 flaffy. NOTICE.md counts them.
+- The game's project, Spicywonda/castlevania-chronicles-recomp, publishes no license, so no line of
+  it is reproduced here, not even as the context of the patch.
 
-This license does NOT and cannot grant rights in Castlevania Chronicles, its code, its assets or
-its trademarks.
-This repository contains no game ROM, no game assets and no built executable. What is quoted
-here of other people's work - how much of it, what it is and where it comes from - is measured
-in NOTICE.md.
+This license does NOT and cannot grant rights in Castlevania Chronicles, its code, its assets or its
+trademarks. This repository contains no disc image, no game assets and no built executable.

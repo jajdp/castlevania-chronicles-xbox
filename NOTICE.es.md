@@ -2,31 +2,32 @@
 
 *(English: [NOTICE.md](NOTICE.md))*
 
-## Sin afiliación
+## Sin relación con nadie
 
-Proyecto de aficionado, no oficial y sin ánimo de lucro. **No está afiliado, patrocinado ni
-relacionado** con los titulares de *Castlevania Chronicles*, con Microsoft ni con los autores de los proyectos
-sobre los que se construye. *Castlevania Chronicles*, *Xbox* y todos los nombres y marcas relacionados son de
-sus respectivos propietarios. Aquí no se vende nada.
+Proyecto de aficionado, no oficial y sin ánimo de lucro. **No tiene relación, respaldo ni vínculo** con Konami, con Microsoft ni con
+los autores de los proyectos sobre los que se construye. *Castlevania Chronicles*, *PlayStation*, *Xbox* y todos los nombres y marcas
+relacionados son de sus respectivos dueños. Aquí no se vende nada.
 
-## Qué NO se distribuye en este repositorio
+## Lo que este repositorio no distribuye
 
-Ninguna ROM ni imagen de disco, ninguna BIOS, ningún dato extraído, ningún binario compilado, ningún
-paquete, ninguna partida, ningún mosaico (se hicieron con el arte del propio juego) y ningún
-certificado de firma. El `.gitignore` bloquea todo eso por extensión.
+Ninguna imagen de disco. Ningún código del juego, ni como está en el disco ni traducido. Ningún programa ni paquete compilado. Ninguna
+partida. Ninguna de las bibliotecas que van en el paquete. Ninguna imagen del paquete: las que se usaron en la consola se hicieron con
+el arte del propio juego. Ningún certificado de firma, ni la huella de ninguno. El `.gitignore` bloquea todo eso.
 
-## Qué contiene de trabajo ajeno
+Los guiones bajan los demás proyectos de donde los publican sus autores, en tu PC, cuando los ejecutas. El disco es tuyo, y no pasa
+nunca por aquí.
+
+## Lo que sí contiene del trabajo de otros
 
 | | Líneas | Qué es | Licencia |
 |---|---|---|---|
-| Líneas propias del parche | 468 | Lo que `01-recompone-uwp.patch` añade a RecompOne.Runtime | nuestras, MIT |
-| Citado de RecompOne | 344 | Las líneas de contexto que lleva un diff unificado, más las que sustituye | MIT |
-| `src/` | 283 | El anfitrión de Xbox: el punto de entrada de UWP, el proyecto de NativeAOT y sus propiedades | nuestro, MIT |
-| `tools/` | 310 | Compilar, empaquetar y el partidor de disco | nuestras, MIT |
-| Del proyecto del juego | **0** | No tiene licencia. Lo que hace se describe en la documentación, nunca se copia | — |
+| De RecompOne | 206 | En `patches/01-recompone-uwp.patch`: las 9 líneas que sustituye y las 197 de alrededor, que el parche necesita para encontrar su sitio | [MIT](LICENSE), © 2026 flaffy |
+| Del proyecto del juego | **0** | No tiene licencia. El parche va encima de los cambios que ese proyecto le hace al motor, y está escrito para no citar ninguno | — |
+| Nuestro | el resto | Lo que añade el parche, la entrada para la consola y el proyecto que la compila, los guiones, el manifiesto y la documentación | MIT |
 
-La imagen de disco y la BIOS las pones tú y nunca pasan por aquí. Lo que la receta lleva sobre el disco es lo que `partir_disco.py` necesita para partirlo y volver a juntarlo, y nada de su contenido.
+Hasta la versión 1.0.3 esta tabla decía 0 y no era verdad: el parche citaba 10 líneas del proyecto del juego, como contexto, en
+`Audio.cs`.
 
 ## Retirada
 
-Escribe a **jajdpmail@gmail.com** y se retira. Sin discusión y sin demora.
+Escribe a **jajdpmail@gmail.com** y se quita. Sin discusión y sin demora.
