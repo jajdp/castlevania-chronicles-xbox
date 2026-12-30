@@ -1,0 +1,50 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Castlevania Chronicles",
+  "wikidata": "Q617303",
+  "system": "PS1",
+  "type": "recomp",
+  "original": {
+    "region": "USA",
+    "serial": "SLUS-01384",
+    "sha1": "fd648f98ffc11c6a4778360813ecceb475789c14",
+    "crc32": "d4f5d6a1",
+    "size": 528313296
+  },
+  "project": "Castlevania Chronicles Recomp for Xbox (UWP port)",
+  "status": "in-progress",
+  "targets": [
+    "Xbox Series"
+  ],
+  "toolchain": "Recompone",
+  "approach": "UWP port of a recompilation to C# made with RecompOne, built as a native program with .NET's NativeAOT.",
+  "started": "2026-10-02",
+  "maintainers": [
+    {
+      "name": "jajdp",
+      "link": "https://github.com/jajdp"
+    }
+  ],
+  "links": [
+    {
+      "label": "Original project",
+      "url": "https://github.com/Spicywonda/castlevania-chronicles-recomp"
+    },
+    {
+      "label": "Recompiler",
+      "url": "https://github.com/BlackLabelHQ/RecompOne"
+    }
+  ],
+  "help": [
+    "Play past the first stage and report how far it gets",
+    "Test it on an Xbox Series S"
+  ],
+  "tags": [
+    "xbox",
+    "uwp",
+    "dev-mode",
+    "action",
+    "dotnet"
+  ],
+  "notes": "This is a port: the recompilation is by Spicywonda, with RecompOne, by BlackLabelHQ. This repository has what the Xbox needs, as a recipe to build it, with no executables. On a Series X the first stage was played with a controller. The current version has all eight, and nobody has confirmed on the console what comes after the first. It runs in 4:3 on purpose and needs no PlayStation BIOS. Never tested on a Series S."
+}
