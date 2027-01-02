@@ -167,5 +167,7 @@ que Windows deja en **Entidades de certificación intermedias**.
 | Falla la subida | El juego no se ha abierto todavía: hasta entonces no existe su carpeta (paso 7) |
 | Sigue pidiendo el disco | Falta en `disc` alguno de los cinco archivos, o se subieron dentro de un `.zip` (paso 7) |
 
+Si lo que te pasa no está en la tabla, [avísanos](../README.es.md#algo-falla).
+
 Lo que el juego cuenta de sí mismo está en `LocalState\run.log`, que empieza de nuevo cada vez que se abre. La primera vez que
 encuentra el disco, dice `[Xbox] chronicles.bin: joined 4 parts, 528313296 bytes`.

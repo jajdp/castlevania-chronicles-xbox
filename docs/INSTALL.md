@@ -167,5 +167,7 @@ download them first.
 | Uploading fails | The game has not been opened yet: its folder does not exist until then (step 7) |
 | It keeps asking for the disc | One of the five files is missing from `disc`, or they were uploaded inside a `.zip` (step 7) |
 
+If what happens to you is not in the table, [tell us](../README.md#something-fails).
+
 What the game says about itself is in `LocalState\run.log`, which starts over every time it is opened. The first time it finds the
 disc, it says `[Xbox] chronicles.bin: joined 4 parts, 528313296 bytes`.

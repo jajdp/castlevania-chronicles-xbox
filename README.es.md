@@ -4,7 +4,7 @@ Cómo coger la recompilación estática de *Castlevania Chronicles* (PlayStation
 [Spicywonda/castlevania-chronicles-recomp](https://github.com/Spicywonda/castlevania-chronicles-recomp), y hacerla correr **en una
 Xbox Series X en modo desarrollador**, con tu propio disco.
 
-*(English: [README.md](README.md))*
+*(English: [README.md](README.md))* · **[¿Algo falla?](#algo-falla)**
 
 No es un emulador. [RecompOne](https://github.com/BlackLabelHQ/RecompOne) traduce el código de la PlayStation a C#, y aquí ese C# se
 compila como un programa nativo para la consola, con NativeAOT, de .NET.
@@ -72,6 +72,20 @@ Es lo que costó tiempo. Los guiones ya se ocupan de todo:
 El detalle está en [HOW-IT-WORKS.es.md](docs/HOW-IT-WORKS.es.md), y [cómo se
 comprobó](docs/HOW-IT-WORKS.es.md#cómo-se-ha-comprobado).
 
+## ¿Algo falla?
+
+**[Avísanos aquí](https://github.com/jajdp/castlevania-chronicles-xbox/issues/new/choose)**, tanto si es el juego como si es un paso de la
+guía. El formulario pide tu versión, dónde juegas, cómo se repite y **una prueba: el registro, una foto o un vídeo**. Sin ella solo podemos
+adivinar.
+
+- **El registro**: `run.log`. Bájalo **antes de volver a abrir el juego**, porque empieza de nuevo. En el portal de la consola, con el juego
+  cerrado, está en **File explorer** → **LocalAppData** → la carpeta que empieza por `CastlevaniaChronicles` → `LocalState`, y se baja con
+  el icono de la columna **Save**.
+- **Una foto o un vídeo**: con el móvil vale. El portal también hace fotos, en **Media capture** → **Capture Screenshot**.
+- **Tu partida**, si puedes, dentro de un `.zip`: `LocalState\carda.sav`. Nos ahorra jugar hasta ahí.
+
+Si te va bien, también hay un formulario para decirlo: es lo que menos sabemos.
+
 ## Créditos y licencia
 
 **Casi nada de lo que hace que esto funcione es nuestro.** Este repositorio es una receta que junta el trabajo de otros; sin
@@ -93,7 +107,7 @@ cualquiera de estas piezas no habría port.
 **La entrada para la consola, los guiones y esta documentación** son de **Recompilaciones**, con [licencia MIT](LICENSE).
 
 Ni RecompOne ni el proyecto del juego tienen nada que ver con este port, y no le dan soporte. Si algo falla aquí, cuéntalo
-[aquí](https://github.com/jajdp/castlevania-chronicles-xbox/issues), y no a ellos.
+[aquí](#algo-falla), y no a ellos.
 
 *Castlevania Chronicles* es © Konami. Este proyecto no tiene relación con Konami, con Microsoft ni con los autores de los proyectos de
 arriba, y no distribuye nada que les pertenezca: mira [`NOTICE.es.md`](NOTICE.es.md). Los titulares de derechos pueden escribir a
